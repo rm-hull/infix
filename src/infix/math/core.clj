@@ -52,15 +52,19 @@
 (defn root [a b]
   (pow b (/ 1 a)))
 
+; clojure.core/abs needs Clojure 1.11, and the abs above returns a double
+(defn- non-negative [n]
+  (if (neg? n) (- n) n))
+
 (defn gcd [a b]
   (if (zero? b)
-    (clojure.core/abs a)
+    (non-negative a)
     (recur b (rem a b))))
 
 (defn lcm [a b]
   (if (and (zero? a) (zero? b))
     0
-    (clojure.core/abs (/ (* a b) (gcd a b)))))
+    (non-negative (/ (* a b) (gcd a b)))))
 
 (defn fact [n]
   (if (zero? n)
