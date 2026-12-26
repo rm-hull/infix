@@ -135,6 +135,7 @@
   (is (= 0 ((parse-all expression "gcd(0, 0)") base-env)))
   ;; lcm is always non-negative and is defined (zero) for (0, 0)
   (is (= 24 ((parse-all expression "lcm(8, 12)") base-env)))
+  (is (= 12000000000 ((parse-all expression "lcm(4000000000, 6000000000)") base-env)))
   (is (= 12 ((parse-all expression "lcm(-4, 6)") base-env)))
   (is (= 0 ((parse-all expression "lcm(0, 5)") base-env)))
   (is (= 0 ((parse-all expression "lcm(0, 0)") base-env))))

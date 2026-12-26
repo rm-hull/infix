@@ -64,7 +64,7 @@
 (defn lcm [a b]
   (if (and (zero? a) (zero? b))
     0
-    (non-negative (/ (* a b) (gcd a b)))))
+    (non-negative (* (/ a (gcd a b)) b))))
 
 (defn fact [n]
   (if (zero? n)
