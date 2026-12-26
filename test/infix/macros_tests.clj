@@ -136,6 +136,10 @@
   (is (thrown-with-msg? IllegalStateException #"x is not bound in environment"
                         ((from-string "x + 3")))))
 
+(deftest check-from-string-binding-order
+  (let [f (from-string [a b c d e f g h i] {:args vector} "args(a,b,c,d,e,f,g,h,i)")]
+    (is (= [1 2 3 4 5 6 7 8 9] (f 1 2 3 4 5 6 7 8 9)))))
+
 (deftest check-math-namespace-aliases
   (is (= 1.813477718829676 (infix csc (32))))
   (is (= -1.5298856564663974 (infix sec (4)))))

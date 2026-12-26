@@ -66,6 +66,6 @@
            p# (mapv keyword bindings)]
        `(if-let [f# (parse-all expression ~expr)]
           (with-meta
-            (fn [~@(vals b#)]
+            (fn [~@(map b# p#)]
               (f# (merge ~env ~b#)))
             {:doc ~expr :params ~p#}))))))
