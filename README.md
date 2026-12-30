@@ -221,7 +221,19 @@ The `from-string` macro parses infix expressions based on the EBNF
 [grammar rules](https://github.com/rm-hull/infix/blob/main/src/infix/grammar.clj)
 as follows:
 
-- _**&lt;expression&gt;** ::= term { addop term }._
+- _**&lt;expression&gt;** ::= or-operand { "||" or-operand }._
+
+- _**&lt;or-operand&gt;** ::= and-operand { "&&" and-operand }._
+
+- _**&lt;and-operand&gt;** ::= bit-or-operand { "|" bit-or-operand }._
+
+- _**&lt;bit-or-operand&gt;** ::= comparison { "&" comparison }._
+
+- _**&lt;comparison&gt;** ::= shift { comparison-op shift }._
+
+- _**&lt;shift&gt;** ::= sum { shift-op sum }._
+
+- _**&lt;sum&gt;** ::= term { addop term }._
 
 - _**&lt;term&gt;** ::= factor { mulop factor }._
 
@@ -229,9 +241,13 @@ as follows:
 
 - _**&lt;base&gt;** ::= "(" expression ")" | boolean | number | var | function._
 
-- _**&lt;addop&gt;** ::= "+" | "-" | "|" | "&" | "||" | "&&"._
+- _**&lt;comparison-op&gt;** ::= "==" | "!=" | ">=" | "<=" | "=" | ">" | "<"._
 
-- _**&lt;mulop&gt;** ::= "\*" | "/" | "." | "÷" | "%" | ">>" | ">>>" | "<<"._
+- _**&lt;shift-op&gt;** ::= ">>>" | ">>" | "<<"._
+
+- _**&lt;addop&gt;** ::= "+" | "-"._
+
+- _**&lt;mulop&gt;** ::= "\*" | "/" | "." | "÷" | "%"._
 
 - _**&lt;expop&gt;** ::= "\*\*" ._
 
