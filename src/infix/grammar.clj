@@ -202,8 +202,18 @@
                   (str (name kw) " is not bound in environment")))))))))
 
 (def expop (binary-op "**"))
-(def mulop (binary-op "*" "/" dot-op "÷" "%" ">>" ">>>" "<<" "=" "==" "!=" ">" "<" ">=" "<="))
-(def addop (binary-op "+" "-" "|" "&" "||" "&&"))
+(def mulop (binary-op "*" "/" dot-op "÷" "%"))
+(def addop (binary-op "+" "-"))
+(def shift-op (binary-op ">>>" ">>" "<<"))
+(def comparison-op (binary-op "==" "!=" ">=" "<=" "=" ">" "<"))
+
+(defn- single
+  "The operator, unless it is the first half of the doubled one."
+  [op]
+  (m/do*
+   (text <- (string op))
+   (not-followed-by (string op))
+   (m/return text)))
 
 (defn- resolve-var [arg env]
   (let [v (arg env)]
@@ -247,4 +257,11 @@
 
 (def term (left-associative-reducer mulop factor))
 
-(def expression (left-associative-reducer addop term))
+; From the highest precedence to the lowest, in the order of infix.core/operator-precedence
+(def expression
+  (reduce
+   (fn [operand op] (left-associative-reducer op operand))
+   term
+   [addop shift-op comparison-op
+    (binary-op (single "&")) (binary-op (single "|"))
+    (binary-op "&&") (binary-op "||")]))
