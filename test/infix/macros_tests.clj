@@ -86,6 +86,7 @@
 (deftest check-from-string
   (is (= 5 ((from-string "5"))))
   (is (= 10 ((from-string "5 * 2"))))
+  (is (= 50 ((from-string "10 . 5"))))
   (is (= 7 ((from-string "5 + 2"))))
   (is (= 1 ((from-string "1 - 1 + 1"))))
   (is (= 2 ((from-string "1 - 2 + 3"))))

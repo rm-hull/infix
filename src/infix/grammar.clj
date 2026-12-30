@@ -173,9 +173,23 @@
    function
    ternary-op))
 
+(defn- not-followed-by [parser]
+  (fn [input]
+    (if (empty? (parser input))
+      (list [nil input])
+      '())))
+
+(defn- op-text [op]
+  (if (= op ".")
+    (m/do*
+     (text <- (string op))
+     (not-followed-by digit)
+     (m/return text))
+    (string op)))
+
 (defn binary-op [& ops]
   (m/do*
-   (op <- (reduce or-else (map string ops)))
+   (op <- (reduce or-else (map op-text ops)))
    (m/return
     (let [kw (keyword (str (strip-location op)))]
       (fn [env]
@@ -185,7 +199,7 @@
                   (str (name kw) " is not bound in environment")))))))))
 
 (def expop (binary-op "**"))
-(def mulop (binary-op "*" "/" "÷" "%" ">>" ">>>" "<<" "=" "==" "!=" ">" "<" ">=" "<="))
+(def mulop (binary-op "*" "/" "." "÷" "%" ">>" ">>>" "<<" "=" "==" "!=" ">" "<" ">=" "<="))
 (def addop (binary-op "+" "-" "|" "&" "||" "&&"))
 
 (defn- resolve-var [arg env]
