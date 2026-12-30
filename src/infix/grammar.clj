@@ -28,12 +28,20 @@
    [jasentaa.parser.basic :refer :all]
    [jasentaa.parser.combinators :refer :all]))
 
-; expression ::= term { addop term }.
+; expression ::= or-operand { "||" or-operand }.
+; or-operand ::= and-operand { "&&" and-operand }.
+; and-operand ::= bit-or-operand { "|" bit-or-operand }.
+; bit-or-operand ::= comparison { "&" comparison }.
+; comparison ::= shift { comparison-op shift }.
+; shift ::= sum { shift-op sum }.
+; sum ::= term { addop term }.
 ; term ::= factor { mulop factor }.
 ; factor ::= base { expop base }
 ; base ::= "(" expression ")" | boolean | number | var | function | ternary.
 ; addop ::= "+" | "-".
-; mulop ::= "*" | "/".
+; mulop ::= "*" | "/" | "." | "÷" | "%".
+; shift-op ::= ">>>" | ">>" | "<<".
+; comparison-op ::= "==" | "!=" | ">=" | "<=" | "=" | ">" | "<".
 ; expop ::= "**"
 ;
 ; function ::= envref expression | envref "(" <empty> | expression { "," expression } ")".
