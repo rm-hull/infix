@@ -179,13 +179,16 @@
       (list [nil input])
       '())))
 
+(def dot-op
+  (m/do*
+   (text <- (string "."))
+   (not-followed-by digit)
+   (m/return text)))
+
 (defn- op-text [op]
-  (if (= op ".")
-    (m/do*
-     (text <- (string op))
-     (not-followed-by digit)
-     (m/return text))
-    (string op)))
+  (if (string? op)
+    (string op)
+    op))
 
 (defn binary-op [& ops]
   (m/do*
@@ -199,7 +202,7 @@
                   (str (name kw) " is not bound in environment")))))))))
 
 (def expop (binary-op "**"))
-(def mulop (binary-op "*" "/" "." "÷" "%" ">>" ">>>" "<<" "=" "==" "!=" ">" "<" ">=" "<="))
+(def mulop (binary-op "*" "/" dot-op "÷" "%" ">>" ">>>" "<<" "=" "==" "!=" ">" "<" ">=" "<="))
 (def addop (binary-op "+" "-" "|" "&" "||" "&&"))
 
 (defn- resolve-var [arg env]
