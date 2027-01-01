@@ -206,6 +206,11 @@
       (finally
         (swap! core/operator-alias assoc '% original)))))
 
+(deftest check-from-string-unicode-names
+  (is (= 7 ((from-string [α] "α + 2") 5)))
+  (is (= 6 ((from-string [café2] "café2 * 2") 3)))
+  (is (= 5 ((from-string [] {:増 inc :𝑥 4} "増(𝑥)")))))
+
 (deftest check-from-string-binding-order
   (let [f (from-string [a b c d e f g h i] {:args vector} "args(a,b,c,d,e,f,g,h,i)")]
     (is (= [1 2 3 4 5 6 7 8 9] (f 1 2 3 4 5 6 7 8 9)))))
