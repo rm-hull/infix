@@ -23,6 +23,7 @@
 (ns infix.macros-tests
   (:require
    [clojure.test :refer :all]
+   [infix.core :as core]
    [infix.macros :refer [infix $= from-string]]))
 
 (def ε 0.0000001)
@@ -187,6 +188,23 @@
          ((from-string "2 ÷ 3 ** 2"))))
   (is (= (infix 2 ** 7 % 4)
          ((from-string "2 ** 7 % 4")))))
+
+(deftest check-from-string-load-time-operator-names
+  (let [test-ns (create-ns (gensym "infix-operator-ns-"))]
+    (try
+      (binding [*ns* test-ns]
+        (require '[infix.math.core :refer [÷]])
+        (is (= 3 (eval '((infix.macros/from-string "6 ÷ 2"))))))
+      (finally
+        (remove-ns (ns-name test-ns))))))
+
+(deftest check-from-string-operator-alias-snapshot
+  (let [original (get @core/operator-alias '%)]
+    (try
+      (core/suppress! '%)
+      (is (= 3 (eval '((infix.macros/from-string "7 % 4")))))
+      (finally
+        (swap! core/operator-alias assoc '% original)))))
 
 (deftest check-from-string-binding-order
   (let [f (from-string [a b c d e f g h i] {:args vector} "args(a,b,c,d,e,f,g,h,i)")]

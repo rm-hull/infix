@@ -27,7 +27,9 @@
    [jasentaa.position :refer [strip-location]]
    [jasentaa.parser.basic :refer :all]
    [jasentaa.parser.combinators :refer :all]
-   [infix.core :refer [operator-precedence right-associative-operators resolve-alias]]))
+   [infix.core :refer [operator-precedence right-associative-operators operator-alias]]))
+
+(def ^:private operator-aliases @operator-alias)
 
 ; expression ::= operand { operator operand }.
 ; operand ::= "(" expression ")" | boolean | number | var | function | ternary.
@@ -190,6 +192,9 @@
     (string op)
     op))
 
+(defn- named-operator [op]
+  {::op op ::name (get operator-aliases op op)})
+
 (def operator
   (m/do*
    (op <- (reduce choice
@@ -197,7 +202,7 @@
                        [">>>"
                         ">>" "<<" ">=" "<=" "==" "!=" "||" "&&" "**"
                         ">" "<" "=" "+" "-" "*" "/" "÷" "%" "|" "&" dot-op])))
-   (m/return (symbol (str (strip-location op))))))
+   (m/return (named-operator (symbol (str (strip-location op)))))))
 
 (defn- resolve-var [arg env]
   (let [v (arg env)]
@@ -218,35 +223,26 @@
      (resolve-var left env)
      (resolve-var right env))))
 
-(defn- operator-positions [items op]
-  (keep-indexed
-   (fn [idx item]
-     (when (and (symbol? item) (= op (resolve-alias item)))
-       idx))
-   items))
-
 (defn- order-expression
   "Order a flat infix list exactly as infix.core/rewrite does."
-  [items]
-  (let [items (vec items)]
-    (if (= (count items) 1)
-      (fn [env]
-        (resolve-var (first items) env))
-      (loop [ops operator-precedence]
-        (if-let [op (first ops)]
-          (let [positions (operator-positions items op)
-                idx (if (right-associative-operators op)
-                      (first positions)
-                      (last positions))]
-            (if (and idx (pos? idx))
-              (let [operator (nth items idx)
-                    left (subvec items 0 idx)
-                    right (subvec items (inc idx))]
-                (binary-expression operator
-                                   (order-expression left)
-                                   (order-expression right)))
-              (recur (next ops))))
-          (throw (IllegalStateException. "No operator in expression")))))))
+  [items names]
+  (if (= (count items) 1)
+    (fn [env]
+      (resolve-var (first items) env))
+    (loop [ops operator-precedence]
+      (if-let [op (first ops)]
+        (let [idx (if (right-associative-operators op)
+                    (.indexOf ^java.util.List names op)
+                    (.lastIndexOf ^java.util.List names op))]
+          (if (pos? idx)
+            (let [operator (nth items idx)]
+              (binary-expression (::op operator)
+                                 (order-expression (subvec items 0 idx)
+                                                   (subvec names 0 idx))
+                                 (order-expression (subvec items (inc idx))
+                                                   (subvec names (inc idx)))))
+            (recur (next ops))))
+        (throw (IllegalStateException. "No operator in expression"))))))
 
 (def expression
   (m/do*
@@ -258,5 +254,11 @@
              (operand <- base)
              (m/return [op operand]))))
    (m/return
-    (order-expression
-     (cons first-operand (mapcat identity rst))))))
+    (let [items (vec (cons first-operand (mapcat identity rst)))
+          names (vec (map-indexed
+                      (fn [idx item]
+                        (if (odd? idx)
+                          (::name item)
+                          item))
+                      items))]
+      (order-expression items names)))))
