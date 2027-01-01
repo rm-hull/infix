@@ -26,26 +26,18 @@
    [jasentaa.monad :as m]
    [jasentaa.position :refer [strip-location]]
    [jasentaa.parser.basic :refer :all]
-   [jasentaa.parser.combinators :refer :all]))
+   [jasentaa.parser.combinators :refer :all]
+   [infix.core :refer [operator-precedence right-associative-operators resolve-alias]]))
 
-; expression ::= or-operand { "||" or-operand }.
-; or-operand ::= and-operand { "&&" and-operand }.
-; and-operand ::= bit-or-operand { "|" bit-or-operand }.
-; bit-or-operand ::= comparison { "&" comparison }.
-; comparison ::= shift { comparison-op shift }.
-; shift ::= sum { shift-op sum }.
-; sum ::= term { addop term }.
-; term ::= factor { mulop factor }.
-; factor ::= base { expop base }
-; base ::= "(" expression ")" | boolean | number | var | function | ternary.
-; addop ::= "+" | "-".
-; mulop ::= "*" | "/" | "." | "÷" | "%".
-; shift-op ::= ">>>" | ">>" | "<<".
-; comparison-op ::= "==" | "!=" | ">=" | "<=" | "=" | ">" | "<".
-; expop ::= "**"
+; expression ::= operand { operator operand }.
+; operand ::= "(" expression ")" | boolean | number | var | function | ternary.
+; operator ::= ">>>" | ">>" | "<<" | ">=" | "<=" | "==" | "!=" | "||" | "&&" | "**"
+;            | ">" | "<" | "=" | "+" | "-" | "*" | "/" | "÷" | "%" | "|" | "&" | ".".
+; Operators are tried longest first. Their order is taken from
+; infix.core/operator-precedence, the same order the infix macro uses.
 ;
 ; function ::= envref expression | envref "(" <empty> | expression { "," expression } ")".
-; ternary ::= expression "?" expression ":" expression.
+; ternary ::= "(" expression ")" "?" expression ":" expression.
 ; envref ::= letter | "_" { letter | digit | "_"  | "." }.
 ; var ::= envref.
 ; boolean :: = "true" | "false"
@@ -198,30 +190,14 @@
     (string op)
     op))
 
-(defn binary-op [& ops]
+(def operator
   (m/do*
-   (op <- (reduce or-else (map op-text ops)))
-   (m/return
-    (let [kw (keyword (str (strip-location op)))]
-      (fn [env]
-        (if (contains? env kw)
-          (get env kw)
-          (throw (IllegalStateException.
-                  (str (name kw) " is not bound in environment")))))))))
-
-(def expop (binary-op "**"))
-(def mulop (binary-op "*" "/" dot-op "÷" "%"))
-(def addop (binary-op "+" "-"))
-(def shift-op (binary-op ">>>" ">>" "<<"))
-(def comparison-op (binary-op "==" "!=" ">=" "<=" "=" ">" "<"))
-
-(defn- single
-  "The operator, unless it is the first half of the doubled one."
-  [op]
-  (m/do*
-   (text <- (string op))
-   (not-followed-by (string op))
-   (m/return text)))
+   (op <- (reduce choice
+                  (map op-text
+                       [">>>"
+                        ">>" "<<" ">=" "<=" "==" "!=" "||" "&&" "**"
+                        ">" "<" "=" "+" "-" "*" "/" "÷" "%" "|" "&" dot-op])))
+   (m/return (symbol (str (strip-location op))))))
 
 (defn- resolve-var [arg env]
   (let [v (arg env)]
@@ -229,47 +205,58 @@
       (var-get v)
       v)))
 
-(defn- left-associative-reducer [op-parser arg-parser]
-  (m/do*
-   (a1 <- arg-parser)
-   (rst <- (many
-            (m/do*
-             spaces
-             (op <- (token op-parser))
-             (a2 <- arg-parser)
-             (m/return [op a2]))))
-   (m/return
-    (fn [env]
-      (reduce
-       (fn [acc [op a2]] ((op env) acc (resolve-var a2 env)))
-       (resolve-var a1 env)
-       rst)))))
+(defn- resolve-operator [op env]
+  (let [kw (keyword (str op))]
+    (if (contains? env kw)
+      (get env kw)
+      (throw (IllegalStateException.
+              (str (name kw) " is not bound in environment"))))))
 
-(defn- right-associative-reducer [op-parser arg-parser]
-  (m/do*
-   (rst <- (many
-            (m/do*
-             spaces
-             (a <- arg-parser)
-             (op <- (token op-parser))
-             (m/return [a op]))))
-   (an <- arg-parser)
-   (m/return
-    (fn [env]
-      (reduce
-       (fn [acc [a op]] ((op env) (resolve-var a env) acc))
-       (resolve-var an env)
-       (reverse rst))))))
+(defn- binary-expression [op left right]
+  (fn [env]
+    ((resolve-operator op env)
+     (resolve-var left env)
+     (resolve-var right env))))
 
-(def factor (right-associative-reducer expop base))
+(defn- operator-positions [items op]
+  (keep-indexed
+   (fn [idx item]
+     (when (and (symbol? item) (= op (resolve-alias item)))
+       idx))
+   items))
 
-(def term (left-associative-reducer mulop factor))
+(defn- order-expression
+  "Order a flat infix list exactly as infix.core/rewrite does."
+  [items]
+  (let [items (vec items)]
+    (if (= (count items) 1)
+      (fn [env]
+        (resolve-var (first items) env))
+      (loop [ops operator-precedence]
+        (if-let [op (first ops)]
+          (let [positions (operator-positions items op)
+                idx (if (right-associative-operators op)
+                      (first positions)
+                      (last positions))]
+            (if (and idx (pos? idx))
+              (let [operator (nth items idx)
+                    left (subvec items 0 idx)
+                    right (subvec items (inc idx))]
+                (binary-expression operator
+                                   (order-expression left)
+                                   (order-expression right)))
+              (recur (next ops))))
+          (throw (IllegalStateException. "No operator in expression")))))))
 
-; From the highest precedence to the lowest, in the order of infix.core/operator-precedence
 (def expression
-  (reduce
-   (fn [operand op] (left-associative-reducer op operand))
-   term
-   [addop shift-op comparison-op
-    (binary-op (single "&")) (binary-op (single "|"))
-    (binary-op "&&") (binary-op "||")]))
+  (m/do*
+   (first-operand <- base)
+   (rst <- (many
+            (m/do*
+             spaces
+             (op <- (token operator))
+             (operand <- base)
+             (m/return [op operand]))))
+   (m/return
+    (order-expression
+     (cons first-operand (mapcat identity rst))))))
