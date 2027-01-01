@@ -47,14 +47,22 @@
 ; integer :: = [ "-" ] digits.
 ; decimal :: = [ "-" ] digits "." digits.
 ; rational :: = integer "/" digits.
-; letter ::= "A" | "B" | ... | "Z" | "a" | "b" | ... | "z".
+; letter ::= any Unicode letter.
 ; digit ::= "0" | "1" | ... | "8" | "9".
 ; digits ::= digit { digit }.
 
 (def digit (from-re #"[0-9]"))
 
-; TODO: allow unicode/utf8 characters
-(def letter (from-re #"[a-zA-Z]"))
+(def letter
+  (any-of
+   (from-re #"\p{L}")
+   ;; Jasentaa reads a UTF-16 code unit at a time, so letters like 𝑥 need two.
+   (m/do*
+    (high <- (sat #(Character/isHighSurrogate %)))
+    (low <- (sat #(Character/isLowSurrogate %)))
+    (if (Character/isLetter (Character/toCodePoint (:char high) (:char low)))
+      (m/return (list high low))
+      m/failure))))
 
 (def alpha-num (any-of letter digit (match "_") (match ".")))
 
