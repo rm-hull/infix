@@ -192,9 +192,6 @@
     (string op)
     op))
 
-(defn- named-operator [op]
-  {::op op ::name (get operator-aliases op op)})
-
 (def operator
   (m/do*
    (op <- (reduce choice
@@ -202,7 +199,7 @@
                        [">>>"
                         ">>" "<<" ">=" "<=" "==" "!=" "||" "&&" "**"
                         ">" "<" "=" "+" "-" "*" "/" "÷" "%" "|" "&" dot-op])))
-   (m/return (named-operator (symbol (str (strip-location op)))))))
+   (m/return (symbol (str (strip-location op))))))
 
 (defn- resolve-var [arg env]
   (let [v (arg env)]
@@ -235,12 +232,11 @@
                     (.indexOf ^java.util.List names op)
                     (.lastIndexOf ^java.util.List names op))]
           (if (pos? idx)
-            (let [operator (nth items idx)]
-              (binary-expression (::op operator)
-                                 (order-expression (subvec items 0 idx)
-                                                   (subvec names 0 idx))
-                                 (order-expression (subvec items (inc idx))
-                                                   (subvec names (inc idx)))))
+            (binary-expression (nth items idx)
+                               (order-expression (subvec items 0 idx)
+                                                 (subvec names 0 idx))
+                               (order-expression (subvec items (inc idx))
+                                                 (subvec names (inc idx))))
             (recur (next ops))))
         (throw (IllegalStateException. "No operator in expression"))))))
 
@@ -255,10 +251,5 @@
              (m/return [op operand]))))
    (m/return
     (let [items (vec (cons first-operand (mapcat identity rst)))
-          names (vec (map-indexed
-                      (fn [idx item]
-                        (if (odd? idx)
-                          (::name item)
-                          item))
-                      items))]
+          names (mapv #(get operator-aliases % %) items)]
       (order-expression items names)))))

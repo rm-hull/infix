@@ -194,7 +194,7 @@
     (try
       (binding [*ns* test-ns]
         (require '[infix.math.core :refer [÷]])
-        (is (= 3 (eval '((infix.macros/from-string "6 ÷ 2"))))))
+        (is (= 3 ((from-string "6 ÷ 2")))))
       (finally
         (remove-ns (ns-name test-ns))))))
 
@@ -202,7 +202,7 @@
   (let [original (get @core/operator-alias '%)]
     (try
       (core/suppress! '%)
-      (is (= 3 (eval '((infix.macros/from-string "7 % 4")))))
+      (is (= 3 ((from-string "7 % 4"))))
       (finally
         (swap! core/operator-alias assoc '% original)))))
 
