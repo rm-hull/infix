@@ -257,7 +257,7 @@ as follows:
 
 - _**&lt;rational&gt;** :: = integer "/" digits._
 
-- _**&lt;letter&gt;** ::= "A" | "B" | ... | "Z" | "a" | "b" | ... | "z"._
+- _**&lt;letter&gt;** ::= any Unicode letter._
 
 - _**&lt;digit&gt;** ::= "0" | "1" | ... | "8" | "9"._
 
