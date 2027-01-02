@@ -29,6 +29,6 @@
         [lein-cljfmt "0.9.2"]
         [lein-cloverage "1.2.4"]]
       :dependencies [
-        [org.clojure/clojure "1.11.1"]
+        [org.clojure/clojure "1.12.8"]
         [google-analytics-codox-theme "0.1.0"]]}})
 
