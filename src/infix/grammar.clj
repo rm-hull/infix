@@ -73,16 +73,18 @@
    (text <- (plus digit))
    (m/return (strip-location text))))
 
-(def envref
+(def identifier
   (m/do*
    (fst <- (any-of letter (match "_") (match ".")))
-   (rst <- (token (many alpha-num)))
+   (rst <- (many alpha-num))
    (m/return (let [kw (keyword (strip-location (cons fst rst)))]
                (fn [env]
                  (if (contains? env kw)
                    (get env kw)
                    (throw (IllegalStateException.
                            (str (name kw) " is not bound in environment")))))))))
+
+(def envref (token identifier))
 
 (def var envref)
 
@@ -132,7 +134,7 @@
 
 (def boolean
   (m/do*
-   (value <- (any-of (string "true") (string "false")))
+   (value <- (token (any-of (string "true") (string "false"))))
    (m/return (constantly (Boolean/parseBoolean (str (strip-location value)))))))
 
 (defn list-of [parser]
@@ -143,7 +145,7 @@
 (def function
   (or-else
    (m/do*
-    (f <- envref)
+    (f <- identifier)
     (plus (match " "))
     (expr <- expression)
     (m/return (fn [env]

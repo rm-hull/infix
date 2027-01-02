@@ -5,7 +5,7 @@
     :name "The MIT License (MIT)"
     :url "http://opensource.org/licenses/MIT"}
   :dependencies [
-    [rm-hull/jasentaa "0.2.5"]]
+    [rm-hull/jasentaa "0.2.6"]]
   :scm {:url "git@github.com:rm-hull/infix.git"}
   :vcs :git
   :source-paths ["src"]

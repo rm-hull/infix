@@ -155,6 +155,14 @@
   (is (thrown-with-msg? IllegalStateException #"x is not bound in environment"
                         ((from-string "x + 3")))))
 
+(deftest check-from-string-spaced-expression-performance
+  (let [expression (apply str (interpose " + " (repeat 30 "1")))
+        result (future ((from-string [] expression)))]
+    (try
+      (is (= 30 (deref result 5000 :timeout)))
+      (finally
+        (future-cancel result)))))
+
 (deftest check-from-string-operator-precedence
   (is (= (infix true || false && false)
          ((from-string "true || false && false"))))
